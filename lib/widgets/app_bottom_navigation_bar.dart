@@ -103,8 +103,11 @@ class _BottomNavItem extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SvgPicture.asset(
@@ -119,9 +122,12 @@ class _BottomNavItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 label,
+                maxLines: 1,
                 style: AppTypography.caption.copyWith(height: 1),
               ),
             ],
+          ),
+            ),
           ),
         ),
       ),

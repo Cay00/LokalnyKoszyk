@@ -2,6 +2,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/themes/app_theme.dart';
+import '../../widgets/common/product_photo.dart';
 
 class ProductTileSmall extends StatelessWidget {
   const ProductTileSmall({
@@ -12,7 +13,10 @@ class ProductTileSmall extends StatelessWidget {
     required this.verified,
     this.onTap,
     this.margin = const EdgeInsets.only(bottom: 8),
+    this.imagePath,
   });
+
+  final String? imagePath;
 
   final String name;
   final String distance;
@@ -73,17 +77,7 @@ class ProductTileSmall extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Image.asset(
-                          'assets/images/food_default.png',
-                          fit: BoxFit.cover,
-                          alignment: Alignment.center,
-                          errorBuilder:
-                              (
-                                BuildContext context,
-                                Object error,
-                                StackTrace? stackTrace,
-                              ) => const SizedBox.shrink(),
-                        ),
+                        ProductPhoto(path: imagePath, cacheWidth: 240),
                       ],
                     ),
                   ),

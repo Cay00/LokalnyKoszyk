@@ -25,9 +25,13 @@ class SectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
-              Text(
-                title,
-                style: AppTypography.header,
+              Flexible(
+                child: Text(
+                  title,
+                  style: AppTypography.header,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               if (titleCount != null)
                 Text(
@@ -42,11 +46,17 @@ class SectionHeader extends StatelessWidget {
           ),
         ),
         if (actionLabel != null)
-          Row(
+          Flexible(
+            child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                actionLabel!,
-                style: AppTypography.caption,
+              Flexible(
+                child: Text(
+                  actionLabel!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption,
+                ),
               ),
               const SizedBox(width: 4),
               SvgPicture.asset(
@@ -59,6 +69,7 @@ class SectionHeader extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
       ],
     );

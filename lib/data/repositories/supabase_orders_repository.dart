@@ -109,4 +109,12 @@ class SupabaseOrdersRepository implements OrdersRepository {
       items: items,
     );
   }
+
+  @override
+  Future<void> confirmOrderReceived(String orderId) async {
+    await _supabase.rpc(
+      'confirm_order_received',
+      params: <String, dynamic>{'p_order_id': orderId},
+    );
+  }
 }

@@ -98,7 +98,7 @@ class SupabaseWatchedSellersRepository implements WatchedSellersRepository {
 
     final sellerRows = await _supabase
         .from('sellers')
-        .select('id, name, description, is_verified')
+        .select('id, name, description, is_verified, logo_image')
         .inFilter('id', orderedIds)
         .isFilter('deleted_at', null);
 
@@ -111,6 +111,7 @@ class SupabaseWatchedSellersRepository implements WatchedSellersRepository {
         id: id,
         name: (map['name'] ?? 'Sprzedawca').toString(),
         description: (map['description'] ?? '').toString(),
+        logoImage: map['logo_image']?.toString(),
         isVerified: map['is_verified'] == true,
       );
     }

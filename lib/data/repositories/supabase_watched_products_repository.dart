@@ -108,7 +108,8 @@ class SupabaseWatchedProductsRepository implements WatchedProductsRepository {
         .from('products')
         .select(
           'product_id, seller_id, category_id, name, price_gross_amount, unit, '
-          'package_size, stock_quantity, average_rating, reviews_count, is_active',
+          'package_size, stock_quantity, average_rating, reviews_count, is_active, '
+          'product_images(path, is_main, position)',
         )
         .inFilter('product_id', orderedIds)
         .eq('is_active', true)

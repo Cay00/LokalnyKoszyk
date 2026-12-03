@@ -20,6 +20,7 @@ class ProductUiModel {
     this.packageQuantity,
     this.categoryId,
     this.distanceMeters,
+    this.imagePath,
   });
 
   factory ProductUiModel.fromDomain(Product product) {
@@ -38,6 +39,7 @@ class ProductUiModel {
       unitKey: product.unitKey,
       packageQuantity: product.packageQuantity,
       categoryId: product.categoryId,
+      imagePath: product.imagePath,
     );
   }
 
@@ -56,6 +58,7 @@ class ProductUiModel {
   final double? packageQuantity;
   final String? categoryId;
   final double? distanceMeters;
+  final String? imagePath;
 
   ProductUnit? get productUnit {
     final key = unitKey;

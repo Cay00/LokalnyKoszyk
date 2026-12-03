@@ -2,6 +2,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/themes/app_theme.dart';
+import '../../widgets/common/product_photo.dart';
 
 class ProducerTile extends StatelessWidget {
   const ProducerTile({
@@ -12,7 +13,12 @@ class ProducerTile extends StatelessWidget {
     required this.reviews,
     required this.verified,
     this.onTap,
+    this.logoPath,
+    this.ratingLoaded = true,
   });
+
+  final String? logoPath;
+  final bool ratingLoaded;
 
   final String name;
   final String distance;
@@ -66,10 +72,10 @@ class ProducerTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Image.asset(
-                      'assets/images/farm_logo.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ProductPhoto(
+                      path: logoPath,
+                      cacheWidth: 150,
+                      fallbackAsset: 'assets/images/farm_logo.png',
                     ),
                   ],
                 ),
@@ -104,7 +110,10 @@ class ProducerTile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    AnimatedOpacity(
+                      opacity: ratingLoaded ? 1 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: Row(
                       children: <Widget>[
                         SvgPicture.asset(
                           'assets/icons/star-fill.svg',
@@ -143,6 +152,7 @@ class ProducerTile extends StatelessWidget {
                         //   ),
                         // ),
                       ],
+                    ),
                     ),
                   ],
                 ),

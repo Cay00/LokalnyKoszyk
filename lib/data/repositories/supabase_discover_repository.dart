@@ -19,7 +19,8 @@ class SupabaseDiscoverRepository implements DiscoverRepository {
         .from('products')
         .select(
           'product_id, seller_id, category_id, name, price_gross_amount, unit, '
-          'package_size, average_rating, reviews_count, is_active',
+          'package_size, average_rating, reviews_count, is_active, '
+          'product_images(path, is_main, position)',
         )
         .eq('is_active', true)
         .isFilter('deleted_at', null)

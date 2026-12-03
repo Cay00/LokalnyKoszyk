@@ -5,4 +5,6 @@ abstract class OrdersRepository {
   Future<List<OrderSummary>> getOrdersForCurrentUser();
 
   Future<OrderDetails> getOrderDetails(String orderId);
+
+  Future<void> confirmOrderReceived(String orderId);
 }

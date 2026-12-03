@@ -1,14 +1,20 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:lokalny_koszyk/core/supabase/supabase_client.dart';
 import 'package:lokalny_koszyk/core/themes/app_theme.dart';
 import 'package:lokalny_koszyk/domain/models/payment_method.dart';
+import 'package:lokalny_koszyk/domain/models/user_stats.dart';
+import 'package:lokalny_koszyk/domain/repositories/reviews_repository.dart';
+import 'package:lokalny_koszyk/domain/repositories/stats_repository.dart';
+import 'package:lokalny_koszyk/screens/reviews/reviews_list_screen.dart';
 import 'package:lokalny_koszyk/screens/profile/seller/become_seller_screen.dart';
 import 'package:lokalny_koszyk/screens/profile/seller/seller_orders_screen.dart';
 import 'package:lokalny_koszyk/screens/profile/seller/seller_products_screen.dart';
 import 'package:lokalny_koszyk/widgets/common/app_notification.dart';
 import 'package:lokalny_koszyk/widgets/common/default_screen.dart';
 import 'package:lokalny_koszyk/widgets/common/menu_action_button.dart';
+import 'package:lokalny_koszyk/widgets/stats/stats_grid.dart';
 
 class SellerPanelScreen extends StatefulWidget {
   const SellerPanelScreen({
@@ -25,6 +31,8 @@ class SellerPanelScreen extends StatefulWidget {
 class _SellerPanelScreenState extends State<SellerPanelScreen> {
   static const _sellersTable = 'sellers';
   static const _locationsTable = 'seller_locations';
+  final GlobalKey<AsyncStatsSectionState<SellerStats>> _statsKey =
+      GlobalKey<AsyncStatsSectionState<SellerStats>>();
 
   bool _loading = true;
   String? _error;
@@ -392,7 +400,10 @@ class _SellerPanelScreenState extends State<SellerPanelScreen> {
       body: RefreshIndicator(
         onRefresh: (_editing || _saving)
             ? () async {}
-            : _load,
+            : () async {
+                await _load();
+                await _statsKey.currentState?.reload();
+              },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: DefaultScreen.bodyPadding(context),
@@ -400,32 +411,63 @@ class _SellerPanelScreenState extends State<SellerPanelScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!_editing) ...[
+                AsyncStatsSection<SellerStats>(
+                  key: _statsKey,
+                  title: 'Statystyki sprzedaży',
+                  loader: () => context.read<StatsRepository>().getMySellerStats(),
+                  itemsBuilder: (SellerStats s) => <StatItem>[
+                    StatItem(label: 'Aktywne ogłoszenia', value: '${s.activeProducts}'),
+                    StatItem(label: 'Zamówienia', value: '${s.ordersTotal}'),
+                    StatItem(label: 'Do obsłużenia', value: '${s.ordersPending}'),
+                    StatItem(label: 'Zrealizowane', value: '${s.ordersCompleted}'),
+                    StatItem(label: 'Odrzucone', value: '${s.ordersRejected}'),
+                    StatItem(label: 'Przychód (zrealizowane)', value: formatPln(s.revenueCompleted)),
+                    StatItem(label: 'Sprzedane sztuki / jedn.', value: formatQuantity(s.itemsSold)),
+                    StatItem(
+                      label: 'Średnia ocena',
+                      value: s.reviewsCount == 0
+                          ? '—'
+                          : s.averageRating.toStringAsFixed(1).replaceAll('.', ','),
+                    ),
+                    StatItem(label: 'Opinie', value: '${s.reviewsCount}'),
+                    StatItem(label: 'Opinie (30 dni)', value: '${s.reviewsLast30Days}'),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 MenuActionButton(
                   iconAsset: 'assets/icons/package.svg',
                   label: 'Moje ogłoszenia',
-                  onTap: () {
-                    Navigator.of(context).push(
+                  onTap: () async {
+                    await Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => SellerProductsScreen(
                           onBack: () => Navigator.of(context).pop(),
                         ),
                       ),
                     );
+                    await _statsKey.currentState?.reload();
                   },
                 ),
                 const SizedBox(height: 8),
                 MenuActionButton(
                   iconAsset: 'assets/icons/receipt.svg',
                   label: 'Zamówienia',
-                  onTap: () {
-                    Navigator.of(context).push(
+                  onTap: () async {
+                    await Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => SellerOrdersScreen(
                           onBack: () => Navigator.of(context).pop(),
                         ),
                       ),
                     );
+                    await _statsKey.currentState?.reload();
                   },
+                ),
+                const SizedBox(height: 8),
+                MenuActionButton(
+                  iconAsset: 'assets/icons/star.svg',
+                  label: 'Opinie o moich produktach',
+                  onTap: _openMyReviews,
                 ),
                 const SizedBox(height: 16),
                 Text('Profil gospodarstwa', style: AppTypography.header),
@@ -723,6 +765,23 @@ class _SellerPanelScreenState extends State<SellerPanelScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openMyReviews() async {
+    final sellerId = _seller?['id']?.toString();
+    if (sellerId == null || sellerId.isEmpty) return;
+    final repo = context.read<ReviewsRepository>();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReviewsListScreen(
+          title: 'Opinie o moich produktach',
+          loader: () => repo.getSellerReviews(sellerId, limit: 200),
+          showProductName: true,
+          emptyText: 'Twoje produkty nie mają jeszcze opinii.',
+        ),
+      ),
+    );
+    await _statsKey.currentState?.reload();
   }
 
   static String _shortId(String id) {

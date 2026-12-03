@@ -17,6 +17,8 @@ class ProducerProfile {
     required this.latitude,
     required this.longitude,
     this.acceptedPaymentMethods = AppPaymentMethod.all,
+    this.logoImage,
+    this.coverImage,
   });
 
   final String id;
@@ -33,6 +35,8 @@ class ProducerProfile {
   final double? latitude;
   final double? longitude;
   final List<AppPaymentMethod> acceptedPaymentMethods;
+  final String? logoImage;
+  final String? coverImage;
 }
 
 class ProducerProfileWithProducts {

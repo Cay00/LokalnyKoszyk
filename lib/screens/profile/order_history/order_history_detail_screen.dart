@@ -1,15 +1,16 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lokalny_koszyk/core/themes/app_theme.dart';
 import 'package:lokalny_koszyk/domain/models/order_details.dart';
+import 'package:lokalny_koszyk/domain/repositories/orders_repository.dart';
 import 'package:lokalny_koszyk/domain/repositories/reviews_repository.dart';
 import 'package:lokalny_koszyk/presentation/order_history_detail_bloc.dart';
 import 'package:lokalny_koszyk/presentation/orders_bloc.dart';
 import 'package:lokalny_koszyk/widgets/common/app_notification.dart';
-import 'package:lokalny_koszyk/widgets/common/app_text_field.dart';
 import 'package:lokalny_koszyk/widgets/common/default_screen.dart';
 import 'package:lokalny_koszyk/widgets/common/primary_action_button.dart';
+import 'package:lokalny_koszyk/widgets/reviews/rating_stars.dart';
+import 'package:lokalny_koszyk/widgets/reviews/review_sheet.dart';
 
 class OrderHistoryDetailScreen extends StatelessWidget {
   const OrderHistoryDetailScreen({
@@ -35,9 +36,7 @@ class OrderHistoryDetailScreen extends StatelessWidget {
             : formatMoney(order.totalAmount, order.currency);
         final items = order?.items ?? const <OrderDetailsItem>[];
         return DefaultScreen(
-          title: orderNumber.isEmpty
-              ? 'Zamówienie'
-              : 'Zamówienie $orderNumber',
+          title: orderNumber.isEmpty ? 'Zamówienie' : 'Zamówienie $orderNumber',
           onBack: onBack,
           body: state.isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -76,16 +75,28 @@ class OrderHistoryDetailScreen extends StatelessWidget {
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             orderTotal,
                             style: const TextStyle(
-                              color: AppColors.accent,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    if (order != null && order.canConfirmReceived) ...<Widget>[
+                      const SizedBox(height: 12),
+                      _ConfirmReceivedCard(order: order),
+                    ],
+                    if (order != null && order.canLeaveReviews) ...<Widget>[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Zamówienie zrealizowane — oceń kupione produkty poniżej.',
+                        style: AppTypography.caption,
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     const Text(
                       'Kupione produkty',
@@ -127,28 +138,17 @@ class OrderHistoryDetailScreen extends StatelessWidget {
     required OrderDetailsItem item,
   }) async {
     final reviewsRepository = context.read<ReviewsRepository>();
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    final saved = await showReviewSheet(
+      context,
+      productName: item.name,
+      initialRating: item.myRating ?? 5,
+      initialComment: item.myComment ?? '',
+      onSubmit: (int rating, String comment) => reviewsRepository.submitReview(
+        productId: item.productId,
+        orderId: order.id,
+        rating: rating,
+        comment: comment,
       ),
-      builder: (BuildContext sheetContext) {
-        return _ReviewSheet(
-          productName: item.name,
-          initialRating: item.myRating ?? 5,
-          initialComment: item.myComment ?? '',
-          onSubmit: (int rating, String comment) async {
-            await reviewsRepository.submitReview(
-              productId: item.productId,
-              orderId: order.id,
-              rating: rating,
-              comment: comment,
-            );
-          },
-        );
-      },
     );
     if (saved == true && context.mounted) {
       context.read<OrderHistoryDetailBloc>().add(
@@ -200,17 +200,16 @@ class _OrderProductTile extends StatelessWidget {
                     ),
                     Text(
                       '${item.quantity} ${item.unit}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                      ),
+                      style: const TextStyle(color: AppColors.textSecondary),
                     ),
                     if (item.hasReview) ...<Widget>[
                       const SizedBox(height: 6),
-                      _StarsRow(rating: item.myRating!, size: 16),
+                      RatingStars(rating: item.myRating!, size: 16),
                     ],
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 formatMoney(item.lineTotal, currency),
                 style: const TextStyle(
@@ -226,9 +225,7 @@ class _OrderProductTile extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: onReview,
-                child: Text(
-                  item.hasReview ? 'Edytuj opinię' : 'Oceń produkt',
-                ),
+                child: Text(item.hasReview ? 'Edytuj opinię' : 'Oceń produkt'),
               ),
             ),
           ],
@@ -238,123 +235,81 @@ class _OrderProductTile extends StatelessWidget {
   }
 }
 
-class _ReviewSheet extends StatefulWidget {
-  const _ReviewSheet({
-    required this.productName,
-    required this.initialRating,
-    required this.initialComment,
-    required this.onSubmit,
-  });
+class _ConfirmReceivedCard extends StatefulWidget {
+  const _ConfirmReceivedCard({required this.order});
 
-  final String productName;
-  final int initialRating;
-  final String initialComment;
-  final Future<void> Function(int rating, String comment) onSubmit;
+  final OrderDetails order;
 
   @override
-  State<_ReviewSheet> createState() => _ReviewSheetState();
+  State<_ConfirmReceivedCard> createState() => _ConfirmReceivedCardState();
 }
 
-class _ReviewSheetState extends State<_ReviewSheet> {
-  late int _rating = widget.initialRating.clamp(1, 5);
-  late final TextEditingController _comment = TextEditingController(
-    text: widget.initialComment,
-  );
-  bool _saving = false;
+class _ConfirmReceivedCardState extends State<_ConfirmReceivedCard> {
+  bool _busy = false;
 
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() => _saving = true);
+  Future<void> _confirm() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('Potwierdzić odbiór?'),
+        content: const Text(
+          'Zamówienie zostanie oznaczone jako odebrane. '
+          'Potem możesz ocenić kupione produkty.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Anuluj'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Potwierdzam'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
     try {
-      await widget.onSubmit(_rating, _comment.text.trim());
+      await context.read<OrdersRepository>().confirmOrderReceived(
+        widget.order.id,
+      );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      context.read<OrderHistoryDetailBloc>().add(
+        const OrderHistoryDetailLoadRequested(),
+      );
+      showAppNotification(context, 'Dziękujemy! Możesz teraz ocenić produkty.');
     } catch (e) {
       if (!mounted) return;
-      showAppNotification(context, 'Nie udało się zapisać opinii: $e');
-      setState(() => _saving = false);
+      showAppNotification(context, 'Nie udało się potwierdzić odbioru: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottom),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.normal),
+        border: Border.all(color: AppColors.accent),
+      ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('Opinia: ${widget.productName}', style: AppTypography.header),
+          Text(
+            'Masz już zamówienie? Potwierdź odbiór, aby zakończyć zamówienie i wystawić opinie.',
+            style: AppTypography.normal,
+          ),
           const SizedBox(height: 12),
-          Center(
-            child: _StarsRow(
-              rating: _rating,
-              size: 32,
-              onChanged: _saving
-                  ? null
-                  : (int value) => setState(() => _rating = value),
-            ),
-          ),
-          const SizedBox(height: 16),
-          AppTextField(
-            controller: _comment,
-            label: 'Komentarz (opcjonalnie)',
-            hint: 'Co warto wiedzieć o produkcie?',
-            maxLines: 4,
-            enabled: !_saving,
-          ),
-          const SizedBox(height: 16),
           PrimaryActionButton(
-            label: _saving ? 'Zapisywanie…' : 'Zapisz opinię',
-            onPressed: _saving ? null : _submit,
+            label: _busy ? 'Zapisywanie…' : 'Potwierdzam odbiór',
+            onPressed: _busy ? null : _confirm,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StarsRow extends StatelessWidget {
-  const _StarsRow({
-    required this.rating,
-    required this.size,
-    this.onChanged,
-  });
-
-  final int rating;
-  final double size;
-  final ValueChanged<int>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List<Widget>.generate(5, (int i) {
-        final star = i + 1;
-        final filled = star <= rating;
-        return InkWell(
-          onTap: onChanged == null ? null : () => onChanged!(star),
-          borderRadius: BorderRadius.circular(size),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: SvgPicture.asset(
-              filled ? 'assets/icons/star-fill.svg' : 'assets/icons/star.svg',
-              width: size,
-              height: size,
-              colorFilter: ColorFilter.mode(
-                filled ? AppColors.accent_2 : AppColors.textTertiary,
-                BlendMode.srcIn,
-              ),
-            ),
-          ),
-        );
-      }),
     );
   }
 }

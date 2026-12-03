@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lokalny_koszyk/domain/models/cart_item.dart';
+import 'package:lokalny_koszyk/widgets/common/product_photo.dart';
 import 'package:lokalny_koszyk/domain/models/payment_method.dart';
 import 'package:lokalny_koszyk/presentation/checkout_bloc.dart';
 import 'package:lokalny_koszyk/screens/checkout/checkout_delivery_screen.dart';
@@ -171,20 +172,17 @@ class _CheckoutProductTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.normal),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: 88,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 88),
+        child: IntrinsicHeight(
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SizedBox(
               width: 88,
-              height: 88,
               child: ColoredBox(
                 color: AppColors.background,
-                child: Image.asset(
-                  'assets/images/food_default.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+                child: ProductPhoto(path: item.imagePath, cacheWidth: 270),
               ),
             ),
             Expanded(
@@ -217,6 +215,7 @@ class _CheckoutProductTile extends StatelessWidget {
                             style: AppTypography.caption,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           _formatMoney(item.lineTotal, item.currency),
                           style: AppTypography.normalBold,
@@ -228,6 +227,7 @@ class _CheckoutProductTile extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

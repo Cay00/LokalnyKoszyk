@@ -11,6 +11,7 @@ class CartItem {
     this.producer = 'Sprzedawca',
     this.unitKey,
     this.packageQuantity,
+    this.imagePath,
   });
 
   final String id;
@@ -24,6 +25,7 @@ class CartItem {
   final String producer;
   final String? unitKey;
   final double? packageQuantity;
+  final String? imagePath;
 
   double get lineTotal => quantity * price;
 

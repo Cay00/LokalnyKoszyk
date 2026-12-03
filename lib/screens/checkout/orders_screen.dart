@@ -309,6 +309,7 @@ ProductUiModel _productFromCartItem(CartItem item) {
     sellerId: item.sellerId,
     unitKey: item.unitKey,
     packageQuantity: item.packageQuantity,
+    imagePath: item.imagePath,
   );
 }
 

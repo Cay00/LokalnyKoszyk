@@ -3,10 +3,15 @@ import 'package:lokalny_koszyk/core/supabase/supabase_client.dart';
 
 /// Minimalne dane sprzedawcy do UI (klucz mapy = [normalizeUuidKey] na `sellers.id`).
 class SellerPublicInfo {
-  const SellerPublicInfo({required this.name, required this.isVerified});
+  const SellerPublicInfo({
+    required this.name,
+    required this.isVerified,
+    this.logoImage,
+  });
 
   final String name;
   final bool isVerified;
+  final String? logoImage;
 }
 
 /// Pobiera sprzedawców z `public.sellers`: najpierw [inFilter], potem pojedyncze [.eq]
@@ -32,6 +37,7 @@ Future<Map<String, SellerPublicInfo>> fetchSellerPublicByIds(
       byNorm[k] = SellerPublicInfo(
         name: n,
         isVerified: m['is_verified'] == true,
+        logoImage: m['logo_image']?.toString(),
       );
     }
   }
@@ -39,7 +45,7 @@ Future<Map<String, SellerPublicInfo>> fetchSellerPublicByIds(
   try {
     final batch = await supabase
         .from('sellers')
-        .select('id, name, is_verified')
+        .select('id, name, is_verified, logo_image')
         .inFilter('id', trimmed.toList())
         .isFilter('deleted_at', null);
     await absorbRows(batch);
@@ -51,7 +57,7 @@ Future<Map<String, SellerPublicInfo>> fetchSellerPublicByIds(
     try {
       final row = await supabase
           .from('sellers')
-          .select('id, name, is_verified')
+          .select('id, name, is_verified, logo_image')
           .eq('id', raw)
           .isFilter('deleted_at', null)
           .maybeSingle();
@@ -62,6 +68,7 @@ Future<Map<String, SellerPublicInfo>> fetchSellerPublicByIds(
       byNorm[k] = SellerPublicInfo(
         name: n,
         isVerified: m['is_verified'] == true,
+        logoImage: m['logo_image']?.toString(),
       );
     } catch (_) {}
   }

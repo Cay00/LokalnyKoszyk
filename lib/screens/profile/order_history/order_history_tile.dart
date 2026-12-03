@@ -70,14 +70,22 @@ class OrderHistoryTile extends StatelessWidget {
                     border: Border.all(color: AppColors.textSecondary),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(status, style: AppTypography.caption),
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
                     Text(date, style: AppTypography.caption),
-                    const Spacer(),
-                    Text.rich(
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text.rich(
+                      textAlign: TextAlign.right,
                       TextSpan(
                         children: <InlineSpan>[
                           TextSpan(
@@ -90,6 +98,7 @@ class OrderHistoryTile extends StatelessWidget {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ),
