@@ -80,25 +80,42 @@ class _SegmentedToggleButton extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(25)),
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (iconAsset != null) ...<Widget>[
-                SvgPicture.asset(
-                  iconAsset!,
-                  width: 24,
-                  height: 24,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.textPrimary,
-                    BlendMode.srcIn,
-                  ),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool showIcon =
+                iconAsset != null && constraints.maxWidth >= 96;
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (showIcon) ...<Widget>[
+                      SvgPicture.asset(
+                        iconAsset!,
+                        width: 20,
+                        height: 20,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.textPrimary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: AppTypography.normal,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-              ],
-              Text(label, style: AppTypography.normal),
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

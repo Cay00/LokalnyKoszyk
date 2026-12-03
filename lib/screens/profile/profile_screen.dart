@@ -1,10 +1,12 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:lokalny_koszyk/core/supabase/supabase_client.dart';
 import 'package:lokalny_koszyk/core/themes/app_theme.dart';
+import 'package:lokalny_koszyk/domain/repositories/stats_repository.dart';
 import 'package:lokalny_koszyk/widgets/common/default_screen.dart';
 import 'package:lokalny_koszyk/widgets/common/menu_action_button.dart';
 
@@ -36,11 +38,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _displayName = 'Użytkownik';
   String? _phone;
   StreamSubscription<AuthState>? _authSub;
+  int _productsToReview = 0;
+
+  Future<void> _loadReviewBadge() async {
+    try {
+      final stats = await context.read<StatsRepository>().getMyBuyerStats();
+      if (!mounted) return;
+      setState(() => _productsToReview = stats.productsToReview);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadReviewBadge();
     _authSub = supabase.auth.onAuthStateChange.listen((AuthState data) {
       if (data.event == AuthChangeEvent.userUpdated ||
           data.event == AuthChangeEvent.signedIn ||
@@ -113,7 +125,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _open(Future<void> Function()? action) async {
     await action?.call();
-    if (mounted) await _load();
+    if (mounted) {
+      await _load();
+      await _loadReviewBadge();
+    }
   }
 
   Future<void> _confirmLogout() async {
@@ -154,6 +169,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             _displayName,
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 22,
@@ -187,6 +204,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           MenuActionButton(
             iconAsset: 'assets/icons/star.svg',
             label: 'Moje opinie',
+            badgeCount: _productsToReview,
+            badgeSemanticsLabel: _productsToReview == 1
+                ? '1 produkt czeka na ocenę'
+                : '$_productsToReview produktów czeka na ocenę',
             onTap: () => _open(widget.onOpenReviews),
           ),
           const SizedBox(height: 8),

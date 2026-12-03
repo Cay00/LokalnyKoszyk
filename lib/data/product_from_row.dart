@@ -1,4 +1,5 @@
 import 'package:lokalny_koszyk/core/formatting/pennies.dart';
+import 'package:lokalny_koszyk/core/media/product_image_url.dart';
 import 'package:lokalny_koszyk/domain/models/product.dart';
 
 Product productFromSupabaseRow(
@@ -31,5 +32,6 @@ Product productFromSupabaseRow(
     categoryId: rawCategoryId == null || rawCategoryId.isEmpty
         ? null
         : rawCategoryId,
+    imagePath: pickMainImagePath(map['product_images']),
   );
 }

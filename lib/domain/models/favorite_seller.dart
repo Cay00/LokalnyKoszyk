@@ -4,7 +4,10 @@ class FavoriteSeller {
     required this.name,
     required this.isVerified,
     this.description = '',
+    this.logoImage,
   });
+
+  final String? logoImage;
 
   final String id;
   final String name;

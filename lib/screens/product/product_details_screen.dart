@@ -1,11 +1,18 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lokalny_koszyk/core/formatting/entity_keys.dart';
+import 'package:lokalny_koszyk/core/supabase/seller_public_lookup.dart';
+import 'package:lokalny_koszyk/domain/models/review.dart';
 import 'package:lokalny_koszyk/domain/repositories/cart_repository.dart';
+import 'package:lokalny_koszyk/domain/repositories/reviews_repository.dart';
 import 'package:lokalny_koszyk/domain/repositories/watched_products_repository.dart';
 import 'package:lokalny_koszyk/presentation/models/product_ui_model.dart';
 import 'package:lokalny_koszyk/presentation/product_details_bloc.dart';
 import 'package:lokalny_koszyk/screens/producer/producer_tile.dart';
+import 'package:lokalny_koszyk/widgets/common/product_photo.dart';
+import 'package:lokalny_koszyk/widgets/reviews/reviews_preview_section.dart';
+import 'package:lokalny_koszyk/widgets/reviews/seller_rating_cache.dart';
 
 import '../../core/themes/app_theme.dart';
 import '../../widgets/common/app_notification.dart';
@@ -47,7 +54,14 @@ class ProductDetailsScreen extends StatelessWidget {
   }
 }
 
-class _ProductDetailsBody extends StatelessWidget {
+final RegExp _uuidPattern = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
+
+bool _isUuid(String? value) =>
+    value != null && _uuidPattern.hasMatch(value.trim());
+
+class _ProductDetailsBody extends StatefulWidget {
   const _ProductDetailsBody({
     required this.product,
     this.onBack,
@@ -59,6 +73,46 @@ class _ProductDetailsBody extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onOpenProducerDetails;
   final bool openedFromSeller;
+
+  @override
+  State<_ProductDetailsBody> createState() => _ProductDetailsBodyState();
+}
+
+class _ProductDetailsBodyState extends State<_ProductDetailsBody> {
+  late RatingSummary? _sellerRating = SellerRatingCache.peek(
+    widget.product.sellerId,
+  );
+  String? _sellerLogo;
+
+  ProductUiModel get product => widget.product;
+  VoidCallback? get onBack => widget.onBack;
+  VoidCallback? get onOpenProducerDetails => widget.onOpenProducerDetails;
+  bool get openedFromSeller => widget.openedFromSeller;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSellerRating();
+  }
+
+  Future<void> _loadSellerRating() async {
+    final sellerId = product.sellerId;
+    if (!_isUuid(sellerId)) return;
+    fetchSellerPublicByIds(<String>{sellerId!.trim()}).then((
+      Map<String, SellerPublicInfo> byId,
+    ) {
+      final logo = byId[normalizeUuidKey(sellerId)]?.logoImage;
+      if (mounted && logo != null) setState(() => _sellerLogo = logo);
+    }).catchError((Object _) {});
+    try {
+      final summary = await SellerRatingCache.load(
+        context.read<ReviewsRepository>(),
+        sellerId,
+      );
+      if (!mounted) return;
+      setState(() => _sellerRating = summary);
+    } catch (_) {}
+  }
 
   String _producerDisplayName(ProductDetailsState state) {
     final fromDb = state.sellerNameFromDb?.trim();
@@ -141,25 +195,18 @@ class _ProductDetailsBody extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.normal),
                     border: Border.all(color: AppColors.background),
                   ),
-                  child: Image.asset(
-                    'assets/images/food_default.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    errorBuilder:
-                        (
-                          BuildContext context,
-                          Object error,
-                          StackTrace? stackTrace,
-                        ) => ColoredBox(color: product.bgColor),
-                  ),
+                  child: ProductPhoto(path: product.imagePath, cacheWidth: 1080),
                 ),
                 const SizedBox(height: 16),
                 ProducerTile(
                   name: _producerDisplayName(vmState),
                   distance: product.distance,
-                  rating: product.rating,
-                  reviews: '16',
+                  rating: _sellerRating?.averageLabel ?? '—',
+                  reviews: '${_sellerRating?.count ?? 0}',
+                  ratingLoaded:
+                      _sellerRating != null || !_isUuid(product.sellerId),
                   verified: true,
+                  logoPath: _sellerLogo,
                   onTap: () => _handleOpenProducer(context),
                 ),
                 const SizedBox(height: 8),
@@ -172,7 +219,12 @@ class _ProductDetailsBody extends StatelessWidget {
                         style: AppTypography.header,
                       ),
                     ),
-                    Column(
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+                      ),
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: <Widget>[
                         Text(
@@ -189,6 +241,7 @@ class _ProductDetailsBody extends StatelessWidget {
                           ),
                         ],
                       ],
+                    ),
                     ),
                   ],
                 ),
@@ -320,6 +373,18 @@ class _ProductDetailsBody extends StatelessWidget {
               _sharedStorageDetailsText,
               style: AppTypography.normal.copyWith(height: 1.5),
             ),
+            if (_isUuid(product.id)) ...<Widget>[
+              const SizedBox(height: 24),
+              ReviewsPreviewSection(
+                title: 'Opinie',
+                listTitle: 'Opinie o produkcie',
+                loader: () => context
+                    .read<ReviewsRepository>()
+                    .getProductReviews(product.id.trim()),
+                emptyText:
+                    'Ten produkt nie ma jeszcze opinii. Możesz ją wystawić po odebraniu zamówienia.',
+              ),
+            ],
               ],
             ),
           ),

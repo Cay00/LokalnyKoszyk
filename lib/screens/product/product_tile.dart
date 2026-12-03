@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:lokalny_koszyk/presentation/models/product_ui_model.dart';
 import 'package:lokalny_koszyk/widgets/common/add_to_cart_icon_button.dart';
+import 'package:lokalny_koszyk/widgets/common/product_photo.dart';
 import 'package:lokalny_koszyk/widgets/common/quantity_selector.dart';
 
 import '../../core/themes/app_theme.dart';
@@ -49,7 +50,7 @@ class ProductTile extends StatelessWidget {
       onTap: onOpenDetails,
       child: Container(
         width: double.infinity,
-        height: _height,
+        constraints: const BoxConstraints(minHeight: _height),
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.normal),
@@ -61,35 +62,23 @@ class ProductTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: <Widget>[
-            Row(
+            IntrinsicHeight(
+              child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 SizedBox(
                   width: _height,
-                  height: _height,
                   child: ColoredBox(
                     color: product.bgColor,
-                    child: Image.asset(
-                      'assets/images/food_default.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                      errorBuilder:
-                          (
-                            BuildContext context,
-                            Object error,
-                            StackTrace? stackTrace,
-                          ) => const SizedBox.shrink(),
+                    child: ProductPhoto(
+                      path: product.imagePath,
+                      cacheWidth: 360,
                     ),
                   ),
                 ),
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      16,
-                      _edgePad + _trailingActionsWidth,
-                      16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -107,6 +96,13 @@ class ProductTile extends StatelessWidget {
                           style: AppTypography.caption.copyWith(height: 1),
                         ),
                         const SizedBox(height: _producerToSizeGap),
+                        Padding(
+                          padding: EdgeInsets.only(
+                            right: _trailingActionsWidth - 8,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
                         Text(
                           product.sizeLabel,
                           maxLines: 1,
@@ -143,11 +139,15 @@ class ProductTile extends StatelessWidget {
                             ],
                           ],
                         ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ],
+            ),
             ),
             Positioned(
               right: _edgePad,

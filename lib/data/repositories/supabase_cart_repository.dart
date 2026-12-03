@@ -1,5 +1,6 @@
 import 'package:lokalny_koszyk/core/formatting/entity_keys.dart';
 import 'package:lokalny_koszyk/core/formatting/pennies.dart';
+import 'package:lokalny_koszyk/core/media/product_image_url.dart';
 import 'package:lokalny_koszyk/core/supabase/profile_bootstrap.dart';
 import 'package:lokalny_koszyk/core/supabase/seller_public_lookup.dart';
 import 'package:lokalny_koszyk/domain/models/cart_item.dart';
@@ -63,7 +64,7 @@ class SupabaseCartRepository implements CartRepository {
         .from(_cartItemsTable)
         .select(
           'id, quantity, product_id, unit_price_gross, '
-          'products(name, unit, currency, seller_id, package_size)',
+          'products(name, unit, currency, seller_id, package_size, product_images(path, is_main, position))',
         )
         .eq('cart_id', cartId)
         .order('id', ascending: true);
@@ -109,6 +110,7 @@ class SupabaseCartRepository implements CartRepository {
         producer: sellerName,
         unitKey: unitKey.isEmpty ? null : unitKey,
         packageQuantity: (productMap['package_size'] as num?)?.toDouble(),
+        imagePath: pickMainImagePath(productMap['product_images']),
       );
     }).toList();
   }

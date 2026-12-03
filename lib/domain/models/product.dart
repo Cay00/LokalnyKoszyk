@@ -13,6 +13,7 @@ class Product {
     this.packageQuantity,
     this.categoryId,
     this.distanceMeters,
+    this.imagePath,
   });
 
   final String id;
@@ -30,4 +31,6 @@ class Product {
 
   /// Surowy dystans do sprzedawcy w metrach (do filtrowania); `null` = brak danych.
   final double? distanceMeters;
+
+  final String? imagePath;
 }

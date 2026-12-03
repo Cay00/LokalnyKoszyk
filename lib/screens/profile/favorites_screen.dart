@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lokalny_koszyk/domain/models/favorite_seller.dart';
 import 'package:lokalny_koszyk/presentation/models/product_ui_model.dart';
@@ -12,6 +12,9 @@ import 'package:lokalny_koszyk/widgets/common/segmented_toggle.dart';
 import '../../core/themes/app_theme.dart';
 import '../../widgets/common/app_notification.dart';
 import '../../widgets/common/default_screen.dart';
+import 'package:lokalny_koszyk/domain/models/review.dart';
+import 'package:lokalny_koszyk/domain/repositories/reviews_repository.dart';
+import 'package:lokalny_koszyk/widgets/reviews/seller_rating_cache.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key, this.onBack});
@@ -297,15 +300,65 @@ class _SellersList extends StatelessWidget {
       itemCount: sellers.length,
       itemBuilder: (BuildContext context, int index) {
         final FavoriteSeller seller = sellers[index];
-        return ProducerTile(
-          name: seller.name,
-          distance: '',
-          rating: '—',
-          reviews: '0',
-          verified: seller.isVerified,
+        return _FavoriteSellerTile(
+          key: ValueKey<String>('fav-seller-${seller.id}'),
+          seller: seller,
           onTap: () => onOpen(seller),
         );
       },
+    );
+  }
+}
+
+class _FavoriteSellerTile extends StatefulWidget {
+  const _FavoriteSellerTile({
+    super.key,
+    required this.seller,
+    required this.onTap,
+  });
+
+  final FavoriteSeller seller;
+  final VoidCallback onTap;
+
+  @override
+  State<_FavoriteSellerTile> createState() => _FavoriteSellerTileState();
+}
+
+class _FavoriteSellerTileState extends State<_FavoriteSellerTile> {
+  late RatingSummary? _rating = SellerRatingCache.peek(widget.seller.id);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final summary = await SellerRatingCache.load(
+        context.read<ReviewsRepository>(),
+        widget.seller.id,
+      );
+      if (!mounted) return;
+      setState(() => _rating = summary);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _rating ??= RatingSummary.empty);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rating = _rating;
+    return ProducerTile(
+      name: widget.seller.name,
+      distance: '',
+      rating: rating?.averageLabel ?? '—',
+      reviews: '${rating?.count ?? 0}',
+      ratingLoaded: rating != null,
+      verified: widget.seller.isVerified,
+      logoPath: widget.seller.logoImage,
+      onTap: widget.onTap,
     );
   }
 }

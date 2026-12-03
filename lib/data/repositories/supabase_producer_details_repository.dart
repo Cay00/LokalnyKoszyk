@@ -26,7 +26,7 @@ class SupabaseProducerDetailsRepository implements ProducerDetailsRepository {
           .from('sellers')
           .select(
             'id, name, description, email, phone, is_verified, quality_description, '
-            'accepted_payment_methods, '
+            'accepted_payment_methods, logo_image, cover_image, '
             'seller_locations(address, city, postal_code, country, latitude, longitude)',
           )
           .eq('id', normalizedSellerId)
@@ -125,13 +125,16 @@ class SupabaseProducerDetailsRepository implements ProducerDetailsRepository {
       acceptedPaymentMethods: AppPaymentMethod.parseList(
         sellerMap['accepted_payment_methods']?.toString(),
       ),
+      logoImage: sellerMap['logo_image']?.toString(),
+      coverImage: sellerMap['cover_image']?.toString(),
     );
 
     final productRows = await _supabase
         .from('products')
         .select(
           'product_id, category_id, name, price_gross_amount, unit, package_size, '
-          'stock_quantity, average_rating, reviews_count, is_active',
+          'stock_quantity, average_rating, reviews_count, is_active, '
+          'product_images(path, is_main, position)',
         )
         .eq('seller_id', normalizedSellerId)
         .eq('is_active', true)

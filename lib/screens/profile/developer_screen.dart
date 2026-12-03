@@ -189,7 +189,6 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
             child: DiscoverHeader(
               locationName: 'Wrocław, Nadodrze',
               onNotificationsTap: () {},
-              onSearchChanged: (_) {},
             ),
           ),
           _ComponentPreview(

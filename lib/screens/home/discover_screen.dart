@@ -5,7 +5,6 @@ import 'package:lokalny_koszyk/presentation/discover_bloc.dart';
 import 'package:lokalny_koszyk/presentation/models/product_ui_model.dart';
 import 'package:lokalny_koszyk/widgets/discover/category_tile.dart';
 import 'package:lokalny_koszyk/widgets/discover/discover_filter_sheet.dart';
-import 'package:lokalny_koszyk/widgets/discover/discover_fulfillment_toggle.dart';
 import 'package:lokalny_koszyk/widgets/discover/discover_header.dart';
 import 'package:lokalny_koszyk/widgets/discover/discover_search_bar.dart';
 import 'package:lokalny_koszyk/screens/product/product_card.dart';
@@ -14,6 +13,7 @@ import 'package:lokalny_koszyk/widgets/common/section_header.dart';
 
 import '../../core/themes/app_theme.dart';
 import '../../widgets/common/app_notification.dart';
+import 'package:lokalny_koszyk/widgets/common/product_photo.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({
@@ -30,7 +30,6 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  DiscoverFulfillmentMode _fulfillmentMode = DiscoverFulfillmentMode.delivery;
   final TextEditingController _searchController = TextEditingController();
   String _deliveryLocationName = '';
 
@@ -128,17 +127,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   right: 0,
                 ),
                 children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    child: DiscoverFulfillmentToggle(
-                      value: _fulfillmentMode,
-                      onChanged: (DiscoverFulfillmentMode mode) {
-                        setState(() => _fulfillmentMode = mode);
-                      },
-                    ),
-                  ),
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
                     child: _PromoBanner(),
                   ),
                   _CategoriesSection(
@@ -195,16 +185,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   visibleProducts[index];
 
                               return ProductCard(
-                                image: Image.asset(
-                                  'assets/images/food_default.png',
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  errorBuilder:
-                                      (
-                                        BuildContext context,
-                                        Object error,
-                                        StackTrace? stackTrace,
-                                      ) => ColoredBox(color: product.bgColor),
+                                image: ProductPhoto(
+                                  path: product.imagePath,
+                                  cacheWidth: 540,
                                 ),
                                 name: product.name,
                                 size: product.sizeLabel,
@@ -274,7 +257,7 @@ class _CategoriesSection extends StatelessWidget {
       children: <Widget>[
         const SizedBox(height: 16),
         SizedBox(
-          height: 84,
+          height: 66 + MediaQuery.textScalerOf(context).scale(18),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),

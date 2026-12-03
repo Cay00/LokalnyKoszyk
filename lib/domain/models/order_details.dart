@@ -17,6 +17,11 @@ class OrderDetails {
 
   bool get canLeaveReviews =>
       rawStatus == 'delivered' || rawStatus == 'received';
+
+  bool get canConfirmReceived =>
+      rawStatus == 'sent' ||
+      rawStatus == 'ready_for_pickup' ||
+      rawStatus == 'delivered';
 }
 
 class OrderDetailsItem {

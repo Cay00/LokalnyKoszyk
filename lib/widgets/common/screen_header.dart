@@ -17,6 +17,9 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final int actionButtons = actions.whereType<ScreenHeaderButton>().length;
+    final int sideSlots = actionButtons > 1 ? actionButtons : 1;
+    final double titleInset = sideSlots * 58.0;
     return Container(
       color: AppColors.background,
       padding: const EdgeInsets.all(16),
@@ -29,11 +32,16 @@ class ScreenHeader extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: leading ?? const SizedBox(width: 50),
             ),
-            Center(
-              child: Text(
-                title,
-                style: AppTypography.header,
-                textAlign: TextAlign.center,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: titleInset),
+              child: Center(
+                child: Text(
+                  title,
+                  style: AppTypography.header,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             Align(

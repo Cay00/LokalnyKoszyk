@@ -8,6 +8,8 @@ import 'package:lokalny_koszyk/screens/profile/seller/seller_product_form_screen
 import 'package:lokalny_koszyk/widgets/common/app_notification.dart';
 import 'package:lokalny_koszyk/widgets/common/default_screen.dart';
 import 'package:lokalny_koszyk/widgets/common/primary_action_button.dart';
+import 'package:lokalny_koszyk/core/media/product_image_url.dart';
+import 'package:lokalny_koszyk/widgets/common/product_photo.dart';
 
 class SellerProductsScreen extends StatefulWidget {
   const SellerProductsScreen({super.key, this.onBack});
@@ -51,7 +53,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       final rows = await supabase
           .from('products')
           .select(
-            'product_id, name, price_gross_amount, unit, is_active, deleted_at, updated_at',
+            'product_id, name, price_gross_amount, unit, is_active, deleted_at, updated_at, '
+            'product_images(path, is_main, position)',
           )
           .eq('seller_id', sellerId)
           .isFilter('deleted_at', null)
@@ -193,9 +196,27 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Expanded(
-                    child: Text(name, style: AppTypography.normalBold),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: ProductPhoto(
+                        path: pickMainImagePath(product['product_images']),
+                        cacheWidth: 150,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.normalBold,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

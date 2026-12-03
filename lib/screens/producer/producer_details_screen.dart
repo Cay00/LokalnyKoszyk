@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lokalny_koszyk/domain/models/payment_method.dart';
 import 'package:lokalny_koszyk/domain/models/producer_profile.dart';
+import 'package:lokalny_koszyk/domain/models/review.dart';
 import 'package:lokalny_koszyk/domain/repositories/producer_details_repository.dart';
+import 'package:lokalny_koszyk/domain/repositories/reviews_repository.dart';
 import 'package:lokalny_koszyk/domain/repositories/watched_sellers_repository.dart';
 import 'package:lokalny_koszyk/presentation/models/product_ui_model.dart';
 import 'package:lokalny_koszyk/presentation/producer_details_bloc.dart';
@@ -11,10 +13,13 @@ import 'package:lokalny_koszyk/presentation/producer_details_bloc.dart';
 import '../../core/themes/app_theme.dart';
 import '../../widgets/common/app_notification.dart';
 import '../../widgets/common/default_screen.dart';
+import '../../widgets/common/product_photo.dart';
 import '../../widgets/common/screen_header.dart';
 import '../../widgets/common/segmented_toggle.dart';
 import '../product/product_details_screen.dart';
 import '../product/product_tile_small.dart';
+import '../reviews/reviews_list_screen.dart';
+import '../../widgets/reviews/seller_rating_cache.dart';
 
 class ProducerDetailsScreen extends StatelessWidget {
   const ProducerDetailsScreen({
@@ -57,6 +62,43 @@ class _ProducerDetailsBody extends StatefulWidget {
 
 class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
   _InfoSection _selectedInfoSection = _InfoSection.address;
+  late RatingSummary? _rating = SellerRatingCache.peek(widget.sellerId);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRating();
+  }
+
+  Future<void> _loadRating() async {
+    final id = widget.sellerId?.trim();
+    if (id == null || id.isEmpty) return;
+    try {
+      final summary = await SellerRatingCache.load(
+        context.read<ReviewsRepository>(),
+        id,
+      );
+      if (!mounted) return;
+      setState(() => _rating = summary);
+    } catch (_) {}
+  }
+
+  Future<void> _openReviews(String sellerName) async {
+    final id = widget.sellerId?.trim();
+    if (id == null || id.isEmpty) return;
+    final repo = context.read<ReviewsRepository>();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReviewsListScreen(
+          title: 'Opinie: $sellerName',
+          loader: () => repo.getSellerReviews(id),
+          showProductName: true,
+          emptyText: 'Ten sprzedawca nie ma jeszcze opinii.',
+        ),
+      ),
+    );
+    if (mounted) _loadRating();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,15 +213,10 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                                 ),
                               ),
                             ),
-                            Image.asset(
-                              'assets/images/farm_bg.png',
-                              fit: BoxFit.cover,
-                              errorBuilder:
-                                  (
-                                    BuildContext context,
-                                    Object error,
-                                    StackTrace? stackTrace,
-                                  ) => const SizedBox.shrink(),
+                            ProductPhoto(
+                              path: seller?.coverImage,
+                              cacheWidth: 1080,
+                              fallbackAsset: 'assets/images/farm_bg.png',
                             ),
                           ],
                         ),
@@ -213,15 +250,10 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                                     ),
                                   ),
                                 ),
-                                Image.asset(
-                                  'assets/images/farm_logo.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder:
-                                      (
-                                        BuildContext context,
-                                        Object error,
-                                        StackTrace? stackTrace,
-                                      ) => const SizedBox.shrink(),
+                                ProductPhoto(
+                                  path: seller?.logoImage,
+                                  cacheWidth: 260,
+                                  fallbackAsset: 'assets/images/farm_logo.png',
                                 ),
                               ],
                             ),
@@ -237,6 +269,8 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                                     Flexible(
                                       child: Text(
                                         seller?.name ?? 'Sprzedawca',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w700,
@@ -279,11 +313,19 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    const Text(
-                                      'brak ocen',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: AppColors.textSecondary,
+                                    Flexible(
+                                      child: Text(
+                                        _rating == null
+                                            ? ''
+                                            : !_rating!.hasReviews
+                                            ? 'brak ocen'
+                                            : '${_rating!.averageLabel} (${_rating!.countLabel})',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -318,9 +360,11 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      SizedBox(
-                        height: 120,
-                        width: double.infinity,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: 120,
+                          minWidth: double.infinity,
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             vertical: 8,
@@ -343,13 +387,14 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      IgnorePointer(
-                        child: Container(
-                          height: 66,
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(25),
-                          ),
+                      Material(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(25),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(25),
+                          onTap: () => _openReviews(seller?.name ?? 'Sprzedawca'),
+                          child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 66),
                           child: Row(
                             children: <Widget>[
                               const SizedBox(width: 8),
@@ -374,7 +419,9 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Opinie użytkowników: 18',
+                                  _rating == null
+                                      ? 'Opinie użytkowników'
+                                      : 'Opinie użytkowników: ${_rating!.count}',
                                   style: AppTypography.normal,
                                 ),
                               ),
@@ -389,6 +436,7 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                               ),
                               const SizedBox(width: 16),
                             ],
+                          ),
                           ),
                         ),
                       ),
@@ -455,6 +503,7 @@ class _ProducerDetailsBodyState extends State<_ProducerDetailsBody> {
                             distance: product.distance,
                             priceWithUnitLabel: product.pricePerOfferLabel,
                             verified: seller?.isVerified == true,
+                            imagePath: product.imagePath,
                             margin: EdgeInsets.only(bottom: isLast ? 0 : 8),
                             onTap: () {
                               Navigator.of(context).push(

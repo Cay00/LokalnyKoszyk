@@ -10,6 +10,8 @@ class MenuActionButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.backgroundColor = AppColors.white,
+    this.badgeCount = 0,
+    this.badgeSemanticsLabel,
   });
 
   static const double height = 66;
@@ -22,6 +24,8 @@ class MenuActionButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final Color backgroundColor;
+  final int badgeCount;
+  final String? badgeSemanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +35,8 @@ class MenuActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.normal),
-        child: SizedBox(
-          height: height,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: height),
           child: Row(
             children: <Widget>[
               const SizedBox(width: _circleInset),
@@ -56,11 +60,41 @@ class MenuActionButton extends StatelessWidget {
               ),
               const SizedBox(width: _circleInset),
               Expanded(
-                child: Text(
-                  label,
-                  style: AppTypography.normal,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.normal,
+                  ),
                 ),
               ),
+              if (badgeCount > 0) ...<Widget>[
+                Semantics(
+                  label: badgeSemanticsLabel ?? '$badgeCount',
+                  excludeSemantics: true,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 24),
+                    height: 24,
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent_2,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      badgeCount > 99 ? '99+' : '$badgeCount',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               SvgPicture.asset(
                 'assets/icons/caret-right.svg',
                 width: _iconSize,
